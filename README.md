@@ -70,7 +70,18 @@ roles 5
 maps 11
 ```
 
-注意：口令只在运行时环境变量中使用，绝不写入仓库、正文或日志；正文与代码中不出现任何真实地址与凭据。
+### 真实 PostgreSQL 16 复跑（专用 schema，不触碰他人数据）
+
+同一套迁移与 22 条用例已在真实 **PostgreSQL 16.16 + pgvector 0.8.7** 上复跑全绿（证据：`docs/checks/alembic-pg16.log`、`docs/checks/pytest-pg16.log`）。做法：设置 `TEST_DATABASE_URL`（或让 `DATABASE_URL` 为 `postgresql+psycopg://...`）时，`tests/conftest.py` 自动改用该库上的**专用 schema**（`APP_SCHEMA`，默认 `pid2400_verify`）建表/清表/seed，`alembic/env.py` 同样把 search_path 与 version_table 指向该 schema；不设置时保持内存 SQLite 行为。
+
+```bash
+export TEST_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<db>"
+export APP_SCHEMA=pid2400_verify
+python -m alembic upgrade head   # -> 9/5/11，见 alembic-pg16.log
+python -m pytest -q              # -> 22 passed，见 pytest-pg16.log
+```
+
+注意：口令只在运行时环境变量中使用，绝不写入仓库、正文或日志；正文与代码中不出现任何真实地址与凭据（日志只保留 schema 名与变量名）。
 
 ## 权限矩阵（9 权限点 × 5 角色）
 

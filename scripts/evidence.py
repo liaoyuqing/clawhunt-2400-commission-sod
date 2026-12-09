@@ -45,6 +45,7 @@ def build_client() -> TestClient:
         (FINANCE, "finance"), (SYSADMIN, "sysadmin"),
     ]:
         db.add(User(id=uid, username=uname, display_name=uname, site_id=SITE))
+    db.flush()  # 保证 users 先落库，满足 advisor_id 外键
     db.add(CommissionRecord(advisor_id=ADVISOR_1, member_label="会员甲", amount_cents=120000, month="2026-11", site_id=SITE))
     db.add(CommissionRecord(advisor_id=ADVISOR_2, member_label="会员乙", amount_cents=88000, month="2026-11", site_id=SITE))
     db.add(CommissionStatement(month="2026-11", status="draft", rule_editor_id=SUPERVISOR, site_id=SITE))
