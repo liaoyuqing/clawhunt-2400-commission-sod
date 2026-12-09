@@ -1,0 +1,33 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- C:\Users\Administrator\.venvs\hf-bgm\Scripts\python.exe
+hypothesis profile 'default'
+metadata: {'Python': '3.11.9', 'Platform': 'Windows-10-10.0.26300-SP0', 'Packages': {'pytest': '8.4.2', 'pluggy': '1.7.0'}, 'Plugins': {'hypothesis': '6.170.27', 'asyncio': '1.5.0', 'cov': '6.0.0', 'html': '4.2.0', 'metadata': '3.1.1', 'playwright': '0.10.0', 'timeout': '2.3.1', 'xdist': '3.6.1', 'schemathesis': '4.35.0', 'Faker': '40.69.0', 'anyio': '4.15.1', 'hydra-core': '1.3.2', 'typeguard': '4.5.2'}, 'JAVA_HOME': 'D:\\dev\\jdk-17.0.20+8'}
+rootdir: E:\AI接单\Clawhunt\delivery\work\2400\repo
+configfile: pyproject.toml
+testpaths: tests
+plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 19 items
+
+tests/test_permissions.py::test_nine_permissions_registered PASSED       [  5%]
+tests/test_permissions.py::test_five_roles_registered PASSED             [ 10%]
+tests/test_permissions.py::test_default_mapping_matches_requirement PASSED [ 15%]
+tests/test_permissions.py::test_matrix_is_9x5 PASSED                     [ 21%]
+tests/test_permissions.py::test_matrix_endpoint PASSED                   [ 26%]
+tests/test_permissions.py::test_registered_endpoint_after_seed PASSED    [ 31%]
+tests/test_sod.py::test_sod1_same_person_submit_and_approve_blocked PASSED [ 36%]
+tests/test_sod.py::test_sod1_positive_different_person_approves PASSED   [ 42%]
+tests/test_sod.py::test_sod2_same_person_request_and_approve_blocked PASSED [ 47%]
+tests/test_sod.py::test_sod2_positive_different_person_approves PASSED   [ 52%]
+tests/test_sod.py::test_sod3_rule_editor_cannot_lock_statement PASSED    [ 57%]
+tests/test_sod.py::test_sod3_positive_finance_locks PASSED               [ 63%]
+tests/test_sod.py::test_sod4_advisor_list_only_self PASSED               [ 68%]
+tests/test_sod.py::test_sod4_advisor_detail_other_forbidden PASSED       [ 73%]
+tests/test_sod.py::test_sod4_advisor_calc_other_forbidden PASSED         [ 78%]
+tests/test_sod.py::test_sod4_advisor_statement_only_self_amount PASSED   [ 84%]
+tests/test_sod.py::test_sod4_reverse_control_supervisor_sees_both PASSED [ 89%]
+tests/test_sod.py::test_sod5_sysadmin_has_no_amount_access PASSED        [ 94%]
+tests/test_sod.py::test_sod5_sysadmin_reverse_control_no_such_grant PASSED [100%]
+
+============================= 19 passed in 0.77s ==============================
+

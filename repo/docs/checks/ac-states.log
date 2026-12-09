@@ -1,0 +1,14 @@
+# AC 证据日志（机器可读）
+# 字段: AC | 状态项 | 期望 | 实测 | 判定 | 证据
+# 生成方式: python scripts/evidence.py（真实 TestClient 请求）
+
+AC1 | SoD1 同一人提交+审批规则 | 403 | 403 | PASS | POST /rules/{id}/approve
+AC1 | SoD2 同一人申请+审批调整 | 403 | 403 | PASS | POST /adjustments/{id}/approve
+AC1 | SoD3 规则编辑人锁定月结单 | 403 | 403 | PASS | POST /statements/{id}/lock
+AC2 | SoD4-列表 仅返回本人 | True | True | PASS | GET /records（顾问）
+AC2 | SoD4-详情 他人记录 | 403 | 403 | PASS | GET /records/{other}
+AC2 | SoD4-试算 他人金额 | 403 | 403 | PASS | POST /records/calc?advisor_id=other
+AC2 | SoD4-月结单 无他人明细 | True | True | PASS | GET /statements（顾问）
+AC2 | SoD5 系统管理员记录 | 403 | 403 | PASS | GET /records（sys_admin）
+AC2 | SoD5 系统管理员试算 | 403 | 403 | PASS | POST /records/calc（sys_admin）
+AC3 | 权限矩阵 9x5 | 9x5 | 9x5 | PASS | GET /permissions/matrix
