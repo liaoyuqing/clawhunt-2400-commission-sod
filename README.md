@@ -20,8 +20,9 @@ app/
     admin.py         权限矩阵与已注册权限查询
 alembic/versions/0001_commission_permissions.py   注册权限点+角色+默认映射+建表
 tests/
-  test_permissions.py  权限点注册与权限矩阵（AC3）
-  test_sod.py          五类职责分离用例 + 反向对照（AC1/AC2）
+  test_permissions.py    权限点注册与权限矩阵（AC3）
+  test_sod.py            五类职责分离用例 + 反向对照（AC1/AC2）
+  test_dev_headers_gate.py  开发请求头默认关闭、伪造 X-Roles 被拒 401（安全）
 scripts/
   gen_matrix.py     生成 docs/PERMISSIONS_MATRIX.md
   evidence.py       生成 docs/checks/ac-states.log（真实请求）
@@ -43,13 +44,13 @@ pip install -r requirements.txt
 python -m pytest -v
 ```
 
-预期：`19 passed`（`test_permissions.py` 6 项 + `test_sod.py` 13 项），EXIT=0。真实日志见 `docs/checks/pytest.log`。
+预期：`22 passed`（`test_permissions.py` 6 项 + `test_sod.py` 13 项 + `test_dev_headers_gate.py` 3 项），EXIT=0。真实日志见 `docs/checks/pytest.log`、截图见 `docs/checks/pytest-output.png`。
 
 生成权限矩阵与 AC 证据：
 
 ```bash
 python scripts/gen_matrix.py     # 预期输出: wrote ...PERMISSIONS_MATRIX.md (9 rows x 5 roles)
-python scripts/evidence.py       # 预期输出: AC1/AC2/AC3 逐行 PASS，写入 docs/checks/ac-states.log
+python scripts/evidence.py       # 预期输出: AC1/AC2/AC3/SEC 共 11 行逐行 PASS，写入 docs/checks/ac-states.log
 ```
 
 ## 数据库迁移（注册权限点）
@@ -101,7 +102,7 @@ maps 11
 
 本单依赖 `S2-IAM`（身份、角色与数据范围），尚未落地，按约定用接口桩先行：
 
-- 身份注入点：`app/security.py: get_principal()`。当前从请求头 `X-User-Id` / `X-Roles` / `X-Site-Id` 解析 `Principal`；接入 S2-IAM 时改为由其鉴权中间件注入 `Principal`（`user_id`、`roles`、`site_id`）。
+- 身份注入点：`app/security.py: get_principal()`。**开发请求头身份默认关闭**：只有显式设置环境变量 `AUTH_DEV_HEADERS=1` 或 `APP_ENV=test` 时才接受 `X-User-Id` / `X-Roles` / `X-Site-Id`；生产环境必须由 S2-IAM 中间件注入 `Principal`（`user_id`、`roles`、`site_id`），未开启开关时任何携带这些请求头的请求一律返回 401，**无法通过伪造 `X-Roles` 提权**。测试在 `tests/conftest.py` 顶部显式开启该开关，`tests/test_dev_headers_gate.py` 做反向对照（关闭时伪造头 401）。
 - 角色数据：`app/rbac.py: DEFAULT_ROLE_PERMISSIONS` 与 `app/models.py` 的 `roles/role_permissions` 表；接入后将由 IAM 的角色/权限中心读取，`scope` 语义保持不变。
 - 数据范围：`site`（本会所）由 `Principal.site_id` 体现；IAM 提供的数据范围映射直接映射到 `scope`。
 

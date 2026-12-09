@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -116,6 +117,17 @@ def main() -> None:
     # AC3 矩阵
     m = c.get("/api/commission/permissions/matrix").json()
     rec("AC3", "权限矩阵 9x5", "9x5", f'{len(m["rows"])}x{len(m["roles"])}', "GET /permissions/matrix")
+
+    # 安全：关闭 dev 头桩后伪造 X-Roles 必须 401（防提权）
+    saved_dev = os.environ.pop("AUTH_DEV_HEADERS", None)
+    saved_env = os.environ.pop("APP_ENV", None)
+    forged = {"X-User-Id": str(ADVISOR_1), "X-Username": "attacker", "X-Roles": "sys_admin,ops_director,sales_supervisor"}
+    r = c.post("/api/commission/rules", json={"title": "伪造规则", "rate_bps": 500}, headers=forged)
+    rec("SEC", "DEV-HEADERS-OFF 伪造头被拒", "401", str(r.status_code), "POST /rules（未开 dev 头，伪造 X-Roles 角色）")
+    if saved_dev is not None:
+        os.environ["AUTH_DEV_HEADERS"] = saved_dev
+    if saved_env is not None:
+        os.environ["APP_ENV"] = saved_env
 
     body = "\n".join(lines) + "\n"
     out = Path(__file__).resolve().parents[1] / "docs" / "checks" / "ac-states.log"

@@ -12,3 +12,4 @@ AC2 | SoD4-月结单 无他人明细 | True | True | PASS | GET /statements（�
 AC2 | SoD5 系统管理员记录 | 403 | 403 | PASS | GET /records（sys_admin）
 AC2 | SoD5 系统管理员试算 | 403 | 403 | PASS | POST /records/calc（sys_admin）
 AC3 | 权限矩阵 9x5 | 9x5 | 9x5 | PASS | GET /permissions/matrix
+SEC | DEV-HEADERS-OFF 伪造头被拒 | 401 | 401 | PASS | POST /rules（未开 dev 头，伪造 X-Roles 角色）

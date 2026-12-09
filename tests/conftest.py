@@ -1,7 +1,16 @@
-"""测试夹具：内存 SQLite + 覆盖 get_db + 种子数据 + 固定身份。"""
+"""测试夹具：内存 SQLite + 覆盖 get_db + 种子数据 + 固定身份。
+
+测试环境显式开启开发请求头身份（AUTH_DEV_HEADERS=1），并设置 APP_ENV=test；
+生产环境该开关默认关闭，未开启时带伪造 X-Roles 的请求会被拒绝（401）。
+"""
 from __future__ import annotations
 
+import os
 import uuid
+
+# 必须在导入 app 之前设置：测试环境开启 dev 头桩，生产默认关闭。
+os.environ.setdefault("AUTH_DEV_HEADERS", "1")
+os.environ.setdefault("APP_ENV", "test")
 
 import pytest
 from fastapi.testclient import TestClient
