@@ -22,7 +22,7 @@ alembic/versions/0001_commission_permissions.py   注册权限点+角色+默认�
 tests/
   test_permissions.py    权限点注册与权限矩阵（AC3）
   test_sod.py            五类职责分离用例 + 反向对照（AC1/AC2）
-  test_dev_headers_gate.py  开发请求头默认关闭、伪造 X-Roles 被拒 401（安全）
+  test_dev_headers_gate.py  开发请求头默认关闭、伪造 X-Roles 被拒 401、生产禁止开启 dev 头（安全）
 scripts/
   gen_matrix.py     生成 docs/PERMISSIONS_MATRIX.md
   evidence.py       生成 docs/checks/ac-states.log（真实请求）
@@ -44,7 +44,7 @@ pip install -r requirements.txt
 python -m pytest -v
 ```
 
-预期：`22 passed`（`test_permissions.py` 6 项 + `test_sod.py` 13 项 + `test_dev_headers_gate.py` 3 项），EXIT=0。真实日志见 `docs/checks/pytest.log`、截图见 `docs/checks/pytest-output.png`。
+预期：`23 passed`（`test_permissions.py` 6 项 + `test_sod.py` 13 项 + `test_dev_headers_gate.py` 4 项），EXIT=0。真实日志见 `docs/checks/pytest.log`、截图见 `docs/checks/pytest-output.png`。
 
 生成权限矩阵与 AC 证据：
 
@@ -72,13 +72,13 @@ maps 11
 
 ### 真实 PostgreSQL 16 复跑（专用 schema，不触碰他人数据）
 
-同一套迁移与 22 条用例已在真实 **PostgreSQL 16.16 + pgvector 0.8.7** 上复跑全绿（证据：`docs/checks/alembic-pg16.log`、`docs/checks/pytest-pg16.log`）。做法：设置 `TEST_DATABASE_URL`（或让 `DATABASE_URL` 为 `postgresql+psycopg://...`）时，`tests/conftest.py` 自动改用该库上的**专用 schema**（`APP_SCHEMA`，默认 `pid2400_verify`）建表/清表/seed，`alembic/env.py` 同样把 search_path 与 version_table 指向该 schema；不设置时保持内存 SQLite 行为。
+同一套迁移与 23 条用例已在真实 **PostgreSQL 16.16 + pgvector 0.8.7** 上复跑全绿（证据：`docs/checks/alembic-pg16.log`、`docs/checks/pytest-pg16.log`）。做法：设置 `TEST_DATABASE_URL`（或让 `DATABASE_URL` 为 `postgresql+psycopg://...`）时，`tests/conftest.py` 自动改用该库上的**专用 schema**（`APP_SCHEMA`，默认 `pid2400_verify`）建表/清表/seed，`alembic/env.py` 同样把 search_path 与 version_table 指向该 schema；不设置时保持内存 SQLite 行为。
 
 ```bash
 export TEST_DATABASE_URL="postgresql+psycopg://<user>:<pwd>@<host>:<port>/<db>"
 export APP_SCHEMA=pid2400_verify
 python -m alembic upgrade head   # -> 9/5/11，见 alembic-pg16.log
-python -m pytest -q              # -> 22 passed，见 pytest-pg16.log
+python -m pytest -q              # -> 23 passed，见 pytest-pg16.log
 ```
 
 注意：口令只在运行时环境变量中使用，绝不写入仓库、正文或日志；正文与代码中不出现任何真实地址与凭据（日志只保留 schema 名与变量名）。
@@ -114,6 +114,7 @@ python -m pytest -q              # -> 22 passed，见 pytest-pg16.log
 本单依赖 `S2-IAM`（身份、角色与数据范围），尚未落地，按约定用接口桩先行：
 
 - 身份注入点：`app/security.py: get_principal()`。**开发请求头身份默认关闭**：只有显式设置环境变量 `AUTH_DEV_HEADERS=1` 或 `APP_ENV=test` 时才接受 `X-User-Id` / `X-Roles` / `X-Site-Id`；生产环境必须由 S2-IAM 中间件注入 `Principal`（`user_id`、`roles`、`site_id`），未开启开关时任何携带这些请求头的请求一律返回 401，**无法通过伪造 `X-Roles` 提权**。测试在 `tests/conftest.py` 顶部显式开启该开关，`tests/test_dev_headers_gate.py` 做反向对照（关闭时伪造头 401）。
+- **生产硬约束**：`app/main.py` 在导入即校验，若 `APP_ENV=production` 与 `AUTH_DEV_HEADERS=1` 同时出现则 `raise RuntimeError`，进程以非 0 退出（本地实测 EXIT=1），不允许带着「客户端自报角色」的提权开关上线；用例 `test_production_with_dev_headers_refuses_startup` 用子进程验证（生产+开关 → 非 0 退出；仅生产 → 正常加载）。**已知边界**：dev 头桩仅为本地/测试便利，生产部署必须不设置 `AUTH_DEV_HEADERS`，并由 S2-IAM 中间件注入 `Principal`。
 - 角色数据：`app/rbac.py: DEFAULT_ROLE_PERMISSIONS` 与 `app/models.py` 的 `roles/role_permissions` 表；接入后将由 IAM 的角色/权限中心读取，`scope` 语义保持不变。
 - 数据范围：`site`（本会所）由 `Principal.site_id` 体现；IAM 提供的数据范围映射直接映射到 `scope`。
 
